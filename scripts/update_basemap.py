@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 
-OUTPUT = Path(__file__).resolve().parents[1] / "assets" / "ign-base.jpg"
+OUTPUT = Path(__file__).resolve().parents[1] / "web" / "assets" / "ign-base.jpg"
 PARAMS = {
     "SERVICE": "WMS",
     "VERSION": "1.1.1",

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 
-const data = JSON.parse(fs.readFileSync(new URL("../data/vias-verdes.geojson", import.meta.url), "utf8"));
-const editorial = JSON.parse(fs.readFileSync(new URL("../data/observatorio.json", import.meta.url), "utf8"));
+const data = JSON.parse(fs.readFileSync(new URL("../web/data/vias-verdes.geojson", import.meta.url), "utf8"));
+const editorial = JSON.parse(fs.readFileSync(new URL("../web/data/observatorio.json", import.meta.url), "utf8"));
 const errors = [];
 const warnings = [];
 const ids = new Set();

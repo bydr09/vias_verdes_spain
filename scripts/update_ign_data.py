@@ -34,7 +34,7 @@ FIELDS = [
     "Fuente",
     "SHAPE_Length",
 ]
-OUTPUT = Path(__file__).resolve().parents[1] / "data" / "vias-verdes.geojson"
+OUTPUT = Path(__file__).resolve().parents[1] / "web" / "data" / "vias-verdes.geojson"
 
 
 def request_page(offset: int) -> dict:

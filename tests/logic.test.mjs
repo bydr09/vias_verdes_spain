@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { activeFilterCount, filterFeatures, normalize, parseLengthRange, routeCategory, sortFeatures } from "../logic.js";
+import { activeFilterCount, filterFeatures, normalize, parseLengthRange, routeCategory, sortFeatures } from "../web/logic.js";
 
 const makeFeature = (id, name, lengthKm, overrides = {}) => ({ id, properties: {
   name, lengthKm, alternativeNames: [], communities: ["Castilla y León"], provinces: ["Salamanca"],
