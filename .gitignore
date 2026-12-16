@@ -1,6 +1,28 @@
+# Local configuration and credentials
 .env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+credentials*
+secrets*
+
+# Development output
 node_modules/
 __pycache__/
 *.pyc
+.venv/
+venv/
+dist/
+build/
+coverage/
+tmp/
+*.log
+
+# Local operating-system files
 .DS_Store
 Thumbs.db
+Desktop.ini

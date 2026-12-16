@@ -79,7 +79,5 @@ Detalle completo y pasos de publicación en `docs/datos-y-publicacion.md`.
   de 2,2 MB incluida— también queda servido. Conviene limitar el artefacto o mover la
   web a un subdirectorio si no se desea.
 - Leaflet 1.9.4 se distribuye en `vendor/leaflet/`; el visor no depende de un CDN.
-- No hay `.gitignore`: antes de publicar, excluir al menos `__pycache__/`, `.env` y
-  cualquier credencial.
 - El código vive en la raíz, lo que es correcto para Pages pero impide separar la web
   de la documentación en el artefacto de despliegue.
