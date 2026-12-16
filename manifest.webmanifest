@@ -1,0 +1,14 @@
+{
+  "name": "Mapa de Vías Verdes de España",
+  "short_name": "Vías Verdes",
+  "description": "Consulta las Vías Verdes publicadas por IGN y CNIG.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f6f1",
+  "theme_color": "#163c2c",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

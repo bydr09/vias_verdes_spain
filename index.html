@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#163c2c" />
+    <meta name="description" content="Explora las Vías Verdes de España con datos oficiales del IGN, CNIG y la Fundación de los Ferrocarriles Españoles." />
+    <meta name="color-scheme" content="light" />
+    <title>Mapa de Vías Verdes de España</title>
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#route-list">Saltar al listado</a>
+    <div class="app">
+      <header class="header">
+        <a class="brand" href="./" aria-label="Mapa de Vías Verdes, inicio">
+          <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 32c9-5 8-15 17-17s7-8 12-10"/><circle cx="6" cy="32" r="3"/><circle cx="35" cy="5" r="3"/></svg></span>
+          <span><strong>Vías Verdes</strong><small>Mapa de España</small></span>
+        </a>
+        <div class="header-source"><span class="live-dot"></span><span>Datos oficiales <strong>IGN · CNIG · FFE</strong></span></div>
+        <div class="header-actions">
+          <button class="header-button" id="install-app" hidden>Instalar</button>
+          <a class="source-link" href="https://centrodedescargas.cnig.es/CentroDescargas/vias-verdes" target="_blank" rel="noopener noreferrer">Fuente oficial <span>↗</span></a>
+        </div>
+      </header>
+
+      <div class="mobile-scrim" id="mobile-scrim" hidden></div>
+      <aside class="sidebar" id="sidebar" aria-label="Buscador de Vías Verdes">
+        <div class="sidebar-top">
+          <div class="title-row">
+            <div><p class="eyebrow">Explora la red</p><h1>Vías Verdes de España</h1></div>
+            <button class="icon-button close-sidebar" id="close-sidebar" aria-label="Cerrar buscador">×</button>
+          </div>
+          <p class="intro">Recorridos sobre antiguas infraestructuras ferroviarias publicados por el Instituto Geográfico Nacional.</p>
+          <div class="stats" aria-label="Resumen del conjunto de datos">
+            <div><strong id="route-total">—</strong><span>itinerarios</span></div>
+            <div><strong id="km-total">—</strong><span>km cartografiados</span></div>
+            <div><strong id="province-total">—</strong><span>provincias</span></div>
+          </div>
+          <label class="search" for="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input id="search" type="search" placeholder="Nombre, provincia o comunidad…" autocomplete="off" />
+            <kbd>Ctrl K</kbd>
+          </label>
+          <details class="filter-panel" open>
+            <summary>Filtros <span id="active-filter-count"></span></summary>
+            <div class="filters">
+              <label>Comunidad autónoma<select id="community"><option value="">Todas</option></select></label>
+              <label>Provincia<select id="province"><option value="">Todas</option></select></label>
+              <label>Estado físico<select id="status"><option value="">Todos</option></select></label>
+              <label>Firme<select id="surface"><option value="">Todos</option></select></label>
+              <label>Uso permitido<select id="vehicle"><option value="">Todos</option></select></label>
+              <label>Longitud<select id="length-range"><option value="">Cualquier longitud</option><option value="0-15">Hasta 15 km</option><option value="15-40">15–40 km</option><option value="40-80">40–80 km</option><option value="80-9999">Más de 80 km</option></select></label>
+              <label>Orden<select id="sort"><option value="name">Nombre</option><option value="length-desc">Longitud: mayor primero</option><option value="length-asc">Longitud: menor primero</option><option value="province">Provincia</option></select></label>
+              <label>Guardadas<select id="saved-filter"><option value="">Todas</option><option value="favorite">Favoritas</option><option value="pending">Pendientes</option><option value="completed">Recorridas</option></select></label>
+            </div>
+          </details>
+          <div class="results-title"><span id="result-label">Cargando itinerarios…</span><span class="result-actions"><button id="fit-results">Encuadrar</button><button id="clear-filters">Limpiar</button></span></div>
+        </div>
+        <div class="route-list" id="route-list" aria-live="polite" tabindex="-1"></div>
+        <footer class="sidebar-footer">
+          <p>Datos: <a href="https://centrodedescargas.cnig.es/CentroDescargas/vias-verdes" target="_blank" rel="noopener noreferrer">IGN/CNIG</a>, aportados por la <a href="https://viasverdes.com/" target="_blank" rel="noopener noreferrer">FFE</a> · CC BY 4.0 FFE.</p>
+          <p id="dataset-date">Preparando información de actualización…</p>
+        </footer>
+      </aside>
+
+      <main class="map-shell">
+        <div id="map" aria-label="Mapa interactivo de Vías Verdes de España"></div>
+        <button class="mobile-search-button" id="open-sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Buscar vías</button>
+        <div class="map-tools">
+          <label>Colorear por<select id="color-mode"><option value="status">Estado físico</option><option value="surface">Firme</option><option value="vehicle">Uso</option></select></label>
+          <div class="map-key" id="map-key"></div>
+        </div>
+
+        <section class="detail-card" id="detail-card" aria-live="polite" hidden>
+          <button class="detail-close" id="detail-close" aria-label="Cerrar ficha">×</button>
+          <p class="detail-kicker">Vía Verde</p><h2 id="detail-name"></h2><p class="detail-alt" id="detail-alt"></p><div class="detail-place" id="detail-place"></div>
+          <div class="detail-actions detail-actions-top"><button id="favorite-route" aria-pressed="false">☆ Favorita</button><select id="progress-route" aria-label="Estado personal de la ruta"><option value="">Sin marcar</option><option value="pending">Pendiente</option><option value="completed">Recorrida</option></select></div>
+          <div class="detail-stats"><div><span>Longitud cartografiada</span><strong id="detail-length"></strong></div><div><span>Estado físico</span><strong id="detail-status"></strong></div></div>
+          <dl class="detail-data">
+            <div><dt>Firme</dt><dd id="detail-surface"></dd></div><div><dt>Uso</dt><dd id="detail-vehicles"></dd></div><div><dt>Situación</dt><dd id="detail-situations"></dd></div><div><dt>Titular</dt><dd id="detail-owner"></dd></div><div><dt>Tramos fuente</dt><dd id="detail-segments"></dd></div>
+          </dl>
+          <details class="evidence-panel" open><summary>Procedencia y revisión</summary><div id="detail-evidence"></div></details>
+          <details class="timeline-panel"><summary>Cronología verificada <span id="timeline-count"></span></summary><div id="detail-timeline"></div></details>
+          <div class="detail-actions"><button id="zoom-route">Ver recorrido</button><button id="share-route">Copiar enlace</button><button id="download-route">GeoJSON</button></div>
+        </section>
+        <div class="loading" id="loading"><span></span><strong>Cargando la cartografía oficial…</strong></div>
+        <div class="error-message" id="error-message" hidden><strong>No se pudo cargar el mapa.</strong><span>Comprueba la conexión y vuelve a intentarlo.</span></div>
+        <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+      </main>
+    </div>
+    <script src="vendor/leaflet/leaflet.js"></script>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
