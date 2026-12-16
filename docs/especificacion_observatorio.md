@@ -1,6 +1,14 @@
-# Observatorio de Vías Verdes — especificación ampliada
+# Observatorio de Vías Verdes — especificación
 
-> **Documento complementario** de [`funcionalidades_ciclismo.md`](./funcionalidades_ciclismo.md), sección **3. Observatorio de Vías Verdes**. Para implementar el módulo, leer ambos documentos. Los prompts de trabajo existentes están en [`prompts_funcionalidades_ciclismo.md`](./prompts_funcionalidades_ciclismo.md). Este documento amplía el alcance funcional sin sustituir los criterios de arquitectura, procedencia y calidad de la plataforma general.
+> Hacia dónde puede crecer el mapa. La web actual (`web/`) cubre una parte: mapa,
+> buscador, filtros, fichas con procedencia y una capa editorial vacía en
+> `web/data/observatorio.json`. Lo que se describe aquí es una propuesta, no el
+> estado actual, y cualquier ampliación debe respetar las reglas de `AGENTS.md`.
+
+**Propósito:** mantener un inventario geográfico y documental de las vías verdes
+españolas y sus ampliaciones, con especial atención a tramos nuevos, obras,
+proyectos y discontinuidades, distinguiendo lo que está oficialmente abierto de lo
+que se puede recorrer de hecho.
 
 ## 1. Visión y propuesta de valor
 
@@ -94,14 +102,14 @@ Añadir otros corredores piloto de Castilla y León y Extremadura, como Eresma, 
 
 **Fase 2:** comparación temporal, feed de novedades, seguimiento de licitaciones y alertas, con revisión editorial.
 
-**Fase 3:** reportes de campo moderados, fotos, exportaciones autorizadas, análisis de continuidad y enlaces con la planificación cicloturista.
+**Fase 3:** reportes de campo moderados, fotos, exportaciones autorizadas (incluidos enlaces a GPX oficiales cuando estén disponibles) y análisis de continuidad.
 
 **No incluir inicialmente:** enrutador completo, red social, promesas de fechas de apertura calculadas por IA ni scraping indiscriminado.
 
 ## 10. Modelo de datos orientativo
 
 - `Greenway`: identificador, nombre, descripción, corredor, ámbito territorial.
-- `GreenwaySegment`: `greenway_id`, geometría PostGIS, extremos, longitud, firme y metadatos.
+- `GreenwaySegment`: `greenway_id`, geometría, extremos, longitud, firme y metadatos.
 - `SegmentStatus`: segmento, dimensión, valor, vigencia, fecha de revisión, evidencia.
 - `Project`: proyecto asociado a uno o varios segmentos, promotor, descripción.
 - `ProjectMilestone`: proyecto, tipo de hito, fechas, resumen, fuente.
@@ -109,15 +117,9 @@ Añadir otros corredores piloto de Castilla y León y Extremadura, como Eresma, 
 - `FieldReport`: segmento, fecha de observación, incidencia, moderación y evidencias.
 - `ChangeLog` y `Subscription`: auditoría y seguimiento opcional.
 
-Reutilizar las entidades y convenciones de `funcionalidades_ciclismo.md`; esta lista propone extensiones, no un esquema alternativo obligatorio.
+Es una propuesta orientativa: en la web estática actual, el equivalente es el GeoJSON más la capa editorial.
 
-## 11. Integración con la plataforma cicloturista
-
-- **Calendario de Brevets:** desde la ficha de una prueba, consultar si su recorrido pasa cerca de vías verdes o proyectos (solo cuando exista GPX y una geometría fiable). No asumir que el brevet permite usar esos tramos.
-- **Simulador de Brevets:** superponer incidencias o segmentos sobre un GPX y mostrar advertencias informativas; no alterar automáticamente el itinerario ni los tiempos sin validación.
-- **Base común:** React/TypeScript, FastAPI, PostgreSQL/PostGIS, componentes de mapas, gestión de fuentes, auditoría y autenticación editorial compartidos.
-
-## 12. Criterios de aceptación
+## 11. Criterios de aceptación
 
 1. Un corredor con estados diferentes se dibuja por tramos, sin simplificarlo a un solo estado.
 2. Cada estado oficial mostrado tiene fuente verificable y fecha de revisión.
@@ -128,10 +130,10 @@ Reutilizar las entidades y convenciones de `funcionalidades_ciclismo.md`; esta l
 7. El mapa y el listado ofrecen información equivalente y son utilizables en móvil.
 8. El MVP puede funcionar con carga editorial manual sin depender de automatizaciones externas.
 
-## 13. Relación con los documentos existentes y desarrollo asistido
+## 12. Desarrollo
 
-- **Especificación principal:** [`funcionalidades_ciclismo.md`](./funcionalidades_ciclismo.md), apartado 3, para alcance base y apartado 4 para arquitectura.
-- **Este documento:** detalle de interfaz, estados, flujo editorial, seguimiento, integración y fases del Observatorio.
-- **Prompts existentes:** [`prompts_funcionalidades_ciclismo.md`](./prompts_funcionalidades_ciclismo.md), utilizar el prompt específico del Observatorio y añadir la instrucción: *«Lee también `observatorio_vias_verdes_ampliacion.md`; implementa el MVP del apartado 9, respeta el modelo de tres dimensiones del apartado 3 y valida los criterios de aceptación del apartado 12. No inventes datos reales ni estados de infraestructuras.»*
+Al implementar una fase, partir del MVP del apartado 9, respetar el modelo de tres
+dimensiones del apartado 3 y validar los criterios de aceptación del apartado 11.
+No inventar datos reales ni estados de infraestructuras.
 
-**Orden sugerido:** modelo de datos y fuentes → importación de tramos → API → mapa y filtros → fichas → cronología → administración → pruebas.
+**Orden sugerido:** modelo de datos y fuentes → importación de tramos → mapa y filtros → fichas → cronología → edición → pruebas.

@@ -37,5 +37,5 @@ createServer((request, response) => {
   });
   createReadStream(file).pipe(response);
 }).listen(port, "127.0.0.1", () => {
-  console.log(`Observatorio disponible en http://127.0.0.1:${port}`);
+  console.log(`Mapa de Vías Verdes disponible en http://127.0.0.1:${port}`);
 });

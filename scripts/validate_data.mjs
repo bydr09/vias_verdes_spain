@@ -28,12 +28,12 @@ for (const [index, feature] of (data.features || []).entries()) {
 if (data.metadata?.routeCount !== data.features?.length) errors.push(`metadata.routeCount (${data.metadata?.routeCount}) no coincide con features (${data.features?.length}).`);
 if (editorial.schemaVersion !== 1 || typeof editorial.routes !== "object" || Array.isArray(editorial.routes)) errors.push("data/observatorio.json no respeta la estructura editorial básica.");
 for (const [routeId, route] of Object.entries(editorial.routes || {})) {
-  if (!ids.has(String(routeId))) errors.push(`Observatorio: la ruta ${routeId} no existe en el GeoJSON.`);
+  if (!ids.has(String(routeId))) errors.push(`Capa editorial: la ruta ${routeId} no existe en el GeoJSON.`);
   for (const evidence of route.evidence || []) {
-    if (!evidence.url || !evidence.publisher || !evidence.claim || !evidence.checkedAt) errors.push(`Observatorio ${routeId}: evidencia incompleta.`);
+    if (!evidence.url || !evidence.publisher || !evidence.claim || !evidence.checkedAt) errors.push(`Capa editorial ${routeId}: evidencia incompleta.`);
   }
   for (const milestone of route.timeline || []) {
-    if (!milestone.date || !milestone.title || !milestone.summary || !milestone.sourceUrl) errors.push(`Observatorio ${routeId}: hito incompleto.`);
+    if (!milestone.date || !milestone.title || !milestone.summary || !milestone.sourceUrl) errors.push(`Capa editorial ${routeId}: hito incompleto.`);
   }
 }
 console.log(`Validación: ${data.features?.length || 0} rutas, ${errors.length} errores, ${warnings.length} avisos.`);
