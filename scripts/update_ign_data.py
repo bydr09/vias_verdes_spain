@@ -2,23 +2,29 @@
 
 Fuente: capa 9 del servicio IGR-RT Viario. Los datos son aportados por la
 Fundación de los Ferrocarriles Españoles y se publican bajo CC BY 4.0 FFE.
+
+La fecha oficial de actualización del conjunto no la expone el servicio: se
+conserva la del GeoJSON actual salvo que se indique otra con
+``--dataset-updated-at AAAA-MM-DD`` (consultar el Centro de Descargas del CNIG).
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import time
 import urllib.parse
 import urllib.request
-from collections import defaultdict
 from datetime import date
 from pathlib import Path
-
 
 SERVICE = (
     "https://certiserviciosgis.ign.es/servicios/rest/services/"
     "RT/igr_rt_viario/MapServer/9/query"
 )
+SOURCE_URL = "https://centrodedescargas.cnig.es/CentroDescargas/vias-verdes"
+USER_AGENT = "ViasVerdesSpain/1.0"
+PAGE_SIZE = 2000
 FIELDS = [
     "OBJECTID",
     "Vial_id",
@@ -34,7 +40,22 @@ FIELDS = [
     "Fuente",
     "SHAPE_Length",
 ]
+# Atributo de la fuente -> propiedad de lista en el GeoJSON publicado.
+LIST_PROPERTIES = {
+    "alternativeNames": "Vial_Nombre_alt",
+    "communities": "CCAA",
+    "provinces": "Provincia",
+    "owners": "Titular",
+    "situations": "Situacion",
+    "physicalStatuses": "Estadofis",
+    "surfaces": "Firme",
+    "vehicles": "TipoVehic",
+    "sources": "Fuente",
+}
 OUTPUT = Path(__file__).resolve().parents[1] / "web" / "data" / "vias-verdes.geojson"
+
+
+# --- Descarga -------------------------------------------------------------------
 
 
 def request_page(offset: int) -> dict:
@@ -47,114 +68,126 @@ def request_page(offset: int) -> dict:
         "maxAllowableOffset": "0.00003",
         "orderByFields": "OBJECTID",
         "resultOffset": str(offset),
-        "resultRecordCount": "2000",
+        "resultRecordCount": str(PAGE_SIZE),
         "f": "geojson",
     }
     url = f"{SERVICE}?{urllib.parse.urlencode(params)}"
-    request = urllib.request.Request(url, headers={"User-Agent": "ObservatorioVV/1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=90) as response:
         return json.load(response)
 
 
-def values(value):
+def fetch_segments() -> list[dict]:
+    """Descarga todos los tramos de la capa, página a página."""
+    segments: list[dict] = []
+    while True:
+        features = request_page(len(segments)).get("features", [])
+        segments.extend(features)
+        print(f"Descargados {len(segments)} tramos…")
+        if len(features) < PAGE_SIZE:
+            return segments
+        time.sleep(0.15)
+
+
+# --- Transformación (sin red) ---------------------------------------------------
+
+
+def values(value) -> set[str]:
     return {str(value).strip()} if value not in (None, "", "Desconocido") else set()
 
 
-def main() -> None:
+def group_segments(segments: list[dict]) -> list[dict]:
+    """Agrupa los tramos oficiales en itinerarios, ordenados por nombre."""
     grouped: dict[str, dict] = {}
-    offset = 0
+    for segment in segments:
+        props = segment.get("properties") or {}
+        route_id = str(props.get("Vial_id") or props.get("Vial_Nombre") or "sin-id")
+        route = grouped.setdefault(route_id, {
+            "id": route_id,
+            "name": props.get("Vial_Nombre") or "Vía Verde sin nombre",
+            **{name: set() for name in LIST_PROPERTIES},
+            "lengthMeters": 0.0,
+            "sourceSegments": 0,
+            "lines": [],
+        })
+        for name, field in LIST_PROPERTIES.items():
+            route[name].update(values(props.get(field)))
+        route["lengthMeters"] += float(props.get("SHAPE_Length") or 0)
+        route["sourceSegments"] += 1
 
-    while True:
-        page = request_page(offset)
-        features = page.get("features", [])
-        if not features:
-            break
+        geometry = segment.get("geometry") or {}
+        if geometry.get("type") == "LineString":
+            route["lines"].append(geometry.get("coordinates", []))
+        elif geometry.get("type") == "MultiLineString":
+            route["lines"].extend(geometry.get("coordinates", []))
 
-        for feature in features:
-            props = feature.get("properties", {})
-            route_id = str(props.get("Vial_id") or props.get("Vial_Nombre") or "sin-id")
-            route = grouped.setdefault(
-                route_id,
-                {
-                    "id": route_id,
-                    "name": props.get("Vial_Nombre") or "Vía Verde sin nombre",
-                    "alternativeNames": set(),
-                    "communities": set(),
-                    "provinces": set(),
-                    "owners": set(),
-                    "situations": set(),
-                    "physicalStatuses": set(),
-                    "surfaces": set(),
-                    "vehicles": set(),
-                    "sources": set(),
-                    "lengthMeters": 0.0,
-                    "sourceSegments": 0,
-                    "lines": [],
-                },
-            )
-            route["alternativeNames"].update(values(props.get("Vial_Nombre_alt")))
-            route["communities"].update(values(props.get("CCAA")))
-            route["provinces"].update(values(props.get("Provincia")))
-            route["owners"].update(values(props.get("Titular")))
-            route["situations"].update(values(props.get("Situacion")))
-            route["physicalStatuses"].update(values(props.get("Estadofis")))
-            route["surfaces"].update(values(props.get("Firme")))
-            route["vehicles"].update(values(props.get("TipoVehic")))
-            route["sources"].update(values(props.get("Fuente")))
-            route["lengthMeters"] += float(props.get("SHAPE_Length") or 0)
-            route["sourceSegments"] += 1
-
-            geometry = feature.get("geometry") or {}
-            if geometry.get("type") == "LineString":
-                route["lines"].append(geometry.get("coordinates", []))
-            elif geometry.get("type") == "MultiLineString":
-                route["lines"].extend(geometry.get("coordinates", []))
-
-        offset += len(features)
-        print(f"Descargados {offset} tramos…")
-        if len(features) < 2000:
-            break
-        time.sleep(0.15)
-
-    output_features = []
+    features = []
     for route in sorted(grouped.values(), key=lambda item: item["name"].casefold()):
         properties = {
-            key: sorted(value)
-            if isinstance(value, set)
-            else round(value / 1000, 1)
-            if key == "lengthMeters"
-            else value
-            for key, value in route.items()
-            if key != "lines"
+            "id": route["id"],
+            "name": route["name"],
+            **{name: sorted(route[name]) for name in LIST_PROPERTIES},
+            "sourceSegments": route["sourceSegments"],
+            "lengthKm": round(route["lengthMeters"] / 1000, 1),
         }
-        properties["lengthKm"] = properties.pop("lengthMeters")
-        output_features.append(
-            {
-                "type": "Feature",
-                "id": route["id"],
-                "properties": properties,
-                "geometry": {"type": "MultiLineString", "coordinates": route["lines"]},
-            }
-        )
+        features.append({
+            "type": "Feature",
+            "id": route["id"],
+            "properties": properties,
+            "geometry": {"type": "MultiLineString", "coordinates": route["lines"]},
+        })
+    return features
 
-    result = {
+
+def build_collection(segments: list[dict], dataset_updated_at: str, generated_at: str) -> dict:
+    features = group_segments(segments)
+    return {
         "type": "FeatureCollection",
         "metadata": {
             "title": "Vías Verdes de España",
             "source": "Instituto Geográfico Nacional / CNIG",
-            "sourceUrl": "https://centrodedescargas.cnig.es/CentroDescargas/vias-verdes",
+            "sourceUrl": SOURCE_URL,
             "serviceUrl": SERVICE.rsplit("/query", 1)[0],
             "license": "CC BY 4.0 FFE",
-            "datasetUpdatedAt": "2026-04-16",
-            "generatedAt": date.today().isoformat(),
-            "routeCount": len(output_features),
-            "sourceSegmentCount": offset,
+            "datasetUpdatedAt": dataset_updated_at,
+            "generatedAt": generated_at,
+            "routeCount": len(features),
+            "sourceSegmentCount": len(segments),
         },
-        "features": output_features,
+        "features": features,
     }
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"Generadas {len(output_features)} vías en {OUTPUT} ({OUTPUT.stat().st_size / 1024:.0f} KiB)")
+
+
+# --- Línea de órdenes -----------------------------------------------------------
+
+
+def current_dataset_date(path: Path) -> str | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))["metadata"]["datasetUpdatedAt"]
+    except (OSError, KeyError, ValueError):
+        return None
+
+
+def iso_date(value: str) -> str:
+    return date.fromisoformat(value).isoformat()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--dataset-updated-at", type=iso_date, help="fecha oficial del conjunto en el CNIG (AAAA-MM-DD)")
+    parser.add_argument("--output", type=Path, default=OUTPUT)
+    args = parser.parse_args()
+
+    dataset_updated_at = args.dataset_updated_at or current_dataset_date(args.output)
+    if not dataset_updated_at:
+        parser.error("no hay fecha previa: indica --dataset-updated-at con la fecha que publica el CNIG")
+
+    collection = build_collection(fetch_segments(), dataset_updated_at, date.today().isoformat())
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(collection, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Generadas {collection['metadata']['routeCount']} vías en {args.output} ({args.output.stat().st_size / 1024:.0f} KiB)")
+    if not args.dataset_updated_at:
+        print(f"Fecha oficial conservada: {dataset_updated_at}. Compruébala en {SOURCE_URL}")
 
 
 if __name__ == "__main__":

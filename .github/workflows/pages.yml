@@ -33,7 +33,9 @@ jobs:
         run: npm run verify
 
       - name: Check Python scripts
-        run: python3 -m py_compile scripts/*.py
+        run: |
+          python3 -m py_compile scripts/*.py
+          python3 -m unittest discover -s tests -p "test_*.py"
 
   deploy:
     needs: verify

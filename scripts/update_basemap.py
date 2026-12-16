@@ -27,7 +27,7 @@ PARAMS = {
 
 def main() -> None:
     url = "https://www.ign.es/wms-inspire/ign-base?" + urlencode(PARAMS)
-    request = Request(url, headers={"User-Agent": "ObservatorioVV/1.0"})
+    request = Request(url, headers={"User-Agent": "ViasVerdesSpain/1.0"})
     with urlopen(request, timeout=120) as response:
         content_type = response.headers.get("Content-Type", "")
         data = response.read()
