@@ -1,6 +1,6 @@
 const CACHE = "vias-verdes-v2";
 const APP_FILES = [
-  "./", "index.html", "styles.css", "app.js", "logic.js", "manifest.webmanifest",
+  "./", "index.html", "styles.css", "js/main.js", "js/logic.js", "js/format.js", "js/dom.js", "js/storage.js", "js/map.js", "js/render.js", "js/pwa.js", "manifest.webmanifest",
   "assets/icon.svg", "assets/ign-base.jpg", "data/vias-verdes.geojson", "data/observatorio.json",
   "vendor/leaflet/leaflet.css", "vendor/leaflet/leaflet.js",
   "vendor/leaflet/images/layers.png", "vendor/leaflet/images/layers-2x.png", "vendor/leaflet/images/marker-icon.png",
